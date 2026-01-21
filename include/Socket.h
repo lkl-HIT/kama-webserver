@@ -8,7 +8,7 @@ class InetAddress;
 class Socket : noncopyable
 {
 public:
-    explicit Socket(int sockfd)
+    explicit Socket(int sockfd) //通过RALIID管理socket的生命周期
         : sockfd_(sockfd)
     {
     }

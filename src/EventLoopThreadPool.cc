@@ -13,7 +13,7 @@ EventLoopThreadPool::~EventLoopThreadPool()
     // Don't delete loop, it's stack variable
 }
 
-void EventLoopThreadPool::start(const ThreadInitCallback &cb)
+void EventLoopThreadPool::start(const ThreadInitCallback &cb) //线程池，创建新的EventLoop线程并放入vector中管理
 {
     started_ = true;
 
@@ -22,8 +22,8 @@ void EventLoopThreadPool::start(const ThreadInitCallback &cb)
         char buf[name_.size() + 32];
         snprintf(buf, sizeof buf, "%s%d", name_.c_str(), i);
         EventLoopThread *t = new EventLoopThread(cb, buf);
-        threads_.push_back(std::unique_ptr<EventLoopThread>(t));
-        loops_.push_back(t->startLoop()); // 底层创建线程 绑定一个新的EventLoop 并返回该loop的地址
+        threads_.push_back(std::unique_ptr<EventLoopThread>(t)); //用unique_ptr管理线程对象，自动析构，防止内存泄漏-所有权，pool确实持有这些对象
+        loops_.push_back(t->startLoop()); // 底层创建线程 绑定一个新的EventLoop 并返回该loop的地址-裸指针即可，因为eventloop是由子线程拥有的
     }
 
     if (numThreads_ == 0 && cb) // 整个服务端只有一个线程运行baseLoop

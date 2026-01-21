@@ -4,6 +4,8 @@
 static const char digits[] = "9876543210123456789";
 
 template <typename T>
+
+//函数的主要作用是将一个整数（包括正数和负数）格式化为字符串形式，并将其写入日志流的内部缓冲区
 void LogStream::formatInteger(T num)
 {
     if (buffer_.avail() >= kMaxNumberSize)
@@ -15,15 +17,15 @@ void LogStream::formatInteger(T num)
         do
         {
             int remainder = static_cast<int>(num % 10);
-            (*cur++) = zero[remainder];
+            (*cur++) = zero[remainder]; //通过数组索引快速获取数字对应的字符
             num /= 10;
         } while (num != 0);
         if (negative)
         {
-            *cur++ = '-';
+            *cur++ = '-';//添加符号
         }
         *cur = '\0';
-        std::reverse(start, cur);
+        std::reverse(start, cur);//格式化后的数字是从低位到高位存储的，因此需要反转字符串以正确显示
         int length = static_cast<int>(cur - start);
         buffer_.add(length);
     }

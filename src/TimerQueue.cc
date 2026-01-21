@@ -15,7 +15,7 @@ int createTimerfd()
      * TFD_NONBLOCK：非阻塞
      */
     int timerfd = ::timerfd_create(CLOCK_MONOTONIC,
-                                    TFD_NONBLOCK | TFD_CLOEXEC);
+                                    TFD_NONBLOCK | TFD_CLOEXEC);//定时事件，创建一个定时器文件描述符
     if (timerfd < 0)
     {
         LOG_ERROR << "Failed in timerfd_create";
@@ -75,14 +75,14 @@ void TimerQueue::resetTimerfd(int timerfd_, Timestamp expiration)
     memset(&newValue, '\0', sizeof(newValue));
     memset(&oldValue, '\0', sizeof(oldValue));
 
-    // 超时时间 - 现在时间
+    // 超时时间 - 现在时间-微秒
     int64_t microSecondDif = expiration.microSecondsSinceEpoch() - Timestamp::now().microSecondsSinceEpoch();
     if (microSecondDif < 100)
     {
         microSecondDif = 100;
     }
 
-    struct timespec ts;
+    struct timespec ts;//设置为描述定时器的时间
     ts.tv_sec = static_cast<time_t>(
         microSecondDif / Timestamp::kMicroSecondsPerSecond);
     ts.tv_nsec = static_cast<long>(
@@ -116,13 +116,13 @@ std::vector<TimerQueue::Entry> TimerQueue::getExpired(Timestamp now)
     
     return expired;
 }
-
+//定时器事件回调
 void TimerQueue::handleRead()
 {
     Timestamp now = Timestamp::now();
     ReadTimerFd(timerfd_);
 
-    std::vector<Entry> expired = getExpired(now);
+    std::vector<Entry> expired = getExpired(now);//找出到期的定时器
 
     // 遍历到期的定时器，调用回调函数
     callingExpiredTimers_ = true;

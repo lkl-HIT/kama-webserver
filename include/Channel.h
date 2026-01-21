@@ -16,7 +16,7 @@ class Channel : noncopyable
 {
 public:
     using EventCallback = std::function<void()>; // muduo仍使用typedef
-    using ReadEventCallback = std::function<void(Timestamp)>;
+    using ReadEventCallback = std::function<void(Timestamp)>;// 这里可能有些许不同，没用到超时器？
 
     Channel(EventLoop *loop, int fd);
     ~Channel();
@@ -25,7 +25,7 @@ public:
     void handleEvent(Timestamp receiveTime);
 
     // 设置回调函数对象
-    void setReadCallback(ReadEventCallback cb) { readCallback_ = std::move(cb); }
+    void setReadCallback(ReadEventCallback cb) { readCallback_ = std::move(cb); }//已经按值传递回调函数了，采用move语句避免二次拷贝
     void setWriteCallback(EventCallback cb) { writeCallback_ = std::move(cb); }
     void setCloseCallback(EventCallback cb) { closeCallback_ = std::move(cb); }
     void setErrorCallback(EventCallback cb) { errorCallback_ = std::move(cb); }
@@ -60,7 +60,7 @@ private:
     void update();
     void handleEventWithGuard(Timestamp receiveTime);
 
-    static const int kNoneEvent;
+    static const int kNoneEvent;    //类的静态常量，保证只在类内用，且类内共享，只有这一份
     static const int kReadEvent;
     static const int kWriteEvent;
 

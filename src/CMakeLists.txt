@@ -4,11 +4,11 @@ list(REMOVE_ITEM SRC_FILE ${CMAKE_CURRENT_SOURCE_DIR}/main.cc)
 
 
 # 创建共享库
-add_library(src_lib SHARED ${SRC_FILE})
+add_library(src_lib SHARED ${SRC_FILE})#编译为动态库src_lib
 
 #创建可执行文件
 add_executable(main  main.cc)
 
 #链接必要的库
-target_link_libraries(main src_lib memory_lib log_lib ${LIBS})
+target_link_libraries(main src_lib memory_lib log_lib ${LIBS})#链接src_lib、memory_lib、log_lib和其他必要的库
 

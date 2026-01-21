@@ -11,8 +11,8 @@ const int kAdded = 1;   // 某个channel已经添加至Poller
 const int kDeleted = 2; // 某个channel已经从Poller删除
 
 EPollPoller::EPollPoller(EventLoop *loop)
-    : Poller(loop)
-    , epollfd_(::epoll_create1(EPOLL_CLOEXEC)) 
+    : Poller(loop)  //调用基类构造
+    , epollfd_(::epoll_create1(EPOLL_CLOEXEC)) //创建一个epoll示例
     , events_(kInitEventListSize) // vector<epoll_event>(16)
 {
     if (epollfd_ < 0)
@@ -32,7 +32,7 @@ Timestamp EPollPoller::poll(int timeoutMs, ChannelList *activeChannels)
     LOG_INFO<<"fd total count:"<<channels_.size();
 
     int numEvents = ::epoll_wait(epollfd_, &*events_.begin(), static_cast<int>(events_.size()), timeoutMs);
-    int saveErrno = errno;
+    int saveErrno = errno;  //保存这个全局错误码
     Timestamp now(Timestamp::now());
 
     if (numEvents > 0)

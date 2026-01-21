@@ -35,5 +35,5 @@ private:
     pid_t tid_;       // 在线程创建时再绑定
     ThreadFunc func_; // 线程回调函数
     std::string name_;
-    static std::atomic_int numCreated_;
+    static std::atomic_int numCreated_;//类静态成员，确保多个线程创建Thread类时候不产生数据竞争
 };

@@ -1,6 +1,6 @@
 #pragma once
 #include<string>
-#include<stdio.h>
+#include<stdio.h>//这里采用的是c标准库的文件书写函数
 #include<sys/types.h>//off_t
 /**
  * @brief 文件工具类，用于处理文件的写入操作
@@ -44,5 +44,5 @@ private:
     size_t write(const char* data, size_t len);
     FILE* file_;                  // 文件指针，用于操作文件
     char buffer_[64*1024];       // 文件操作的缓冲区，大小为64KB，用于提高写入效率
-    off_t writtenBytes_;        // 记录已写入文件的总字节数，off_t类型用于大文件支持
+    off_t writtenBytes_;        // 记录已写入文件的总字节数，off_t类型用于大文件支持。用于表示文件偏移量和大小的、有符号的、大小可变的整型别名
 };

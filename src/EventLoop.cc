@@ -10,7 +10,8 @@
 #include <Poller.h>
 
 // 防止一个线程创建多个EventLoop
-thread_local EventLoop *t_loopInThisThread = nullptr;
+thread_local EventLoop *t_loopInThisThread = nullptr;//被线程局部存储修饰符thread_local修饰的变量是每个线程独有的副本
+                                                     //thread_loal修饰的局部变量类似线程私有的静态局部变量
 
 // 定义默认的Poller IO复用接口的超时时间
 const int kPollTimeMs = 10000; // 10000毫秒 = 10秒钟
@@ -47,8 +48,8 @@ EventLoop::EventLoop()
     , callingPendingFunctors_(false)
     , threadId_(CurrentThread::tid())
     , poller_(Poller::newDefaultPoller(this))
-    , wakeupFd_(createEventfd())
-    , wakeupChannel_(new Channel(this, wakeupFd_))
+    , wakeupFd_(createEventfd())    //在内核中对应一个eventfd对象，内核维护一个与文件描述符绑定的64位无符号整数计数器，计数器大于零时，fd可读
+    , wakeupChannel_(new Channel(this, wakeupFd_))  //将wakeupchannel包装为Channel对象
 {
     LOG_DEBUG<<"EventLoop created"<<this<<"in thread"<<threadId_;
     if (t_loopInThisThread)
@@ -63,7 +64,7 @@ EventLoop::EventLoop()
     wakeupChannel_->setReadCallback(
         std::bind(&EventLoop::handleRead, this)); // 设置wakeupfd的事件类型以及发生事件后的回调操作
     
-    wakeupChannel_->enableReading(); // 每一个EventLoop都将监听wakeupChannel_的EPOLL读事件了
+    wakeupChannel_->enableReading(); // 每一个EventLoop都将监听wakeupChannel_的EPOLL读事件了，设置channel的感兴趣事件为EPOLLIN，会自动填加到该loop对应的channel中
 }
 EventLoop::~EventLoop()
 {
@@ -148,13 +149,13 @@ void EventLoop::queueInLoop(Functor cb)
      * 唤醒相应的需要执行上面回调操作的loop的线程 让loop()下一次poller_->poll()不再阻塞（阻塞的话会延迟前一次新加入的回调的执行），然后
      * 继续执行pendingFunctors_中的回调函数
      **/
-    if (!isInLoopThread() || callingPendingFunctors_)
-    {
+    if (!isInLoopThread() || callingPendingFunctors_)//callingPendingFunctors_为了排除当前放入cb的就是sub线程且sub线程正在执行pendingFunctors的情况，该情况下isInLoopThread为true
+    {                                                //不然-新放入的这个cb就会被延迟到下一个网络事件到来才能被执行，如果是本线程，可以执行到这肯定不在poller阻塞，functors马上会被执行了
         wakeup(); // 唤醒loop所在线程
     }
 }
 
-void EventLoop::handleRead()
+void EventLoop::handleRead()//读取之后内存计数器清空
 {
     uint64_t one = 1;
     ssize_t n = read(wakeupFd_, &one, sizeof(one));

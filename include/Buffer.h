@@ -6,6 +6,16 @@
 #include <stddef.h>
 
 // 网络库底层的缓冲区类型定义
+/*
++-------------------+------------------+------------------+
+| prependable bytes |  readable bytes  |  writable bytes  |
+|                   |     (CONTENT)    |                  |
++-------------------+------------------+------------------+
+|                   |                  |                  |
+0      <=      readerIndex_   <=   writerIndex_     <=     size()
+readable是网络要发送的数据，读写是相对于内核而言的
+writable是网络读到的数据
+*/
 class Buffer
 {
 public:
@@ -64,10 +74,10 @@ public:
     void append(const char *data, size_t len)
     {
         ensureWritableBytes(len);
-        std::copy(data, data+len, beginWrite());
-        writerIndex_ += len;
+        std::copy(data, data+len, beginWrite());    //头指针，尾部指针，目的指针
+        writerIndex_ += len;    //也就是writable区域减少了，readabel区域增加了
     }
-    char *beginWrite() { return begin() + writerIndex_; }
+    char *beginWrite() { return begin() + writerIndex_; }   //这样主要是为了获得裸指针现代.data()
     const char *beginWrite() const { return begin() + writerIndex_; }
 
     // 从fd上读取数据
@@ -86,15 +96,22 @@ private:
          * | kCheapPrepend |xxx| reader | writer |                     // xxx标示reader中已读的部分
          * | kCheapPrepend | reader ｜          len          |
          **/
-        if (writableBytes() + prependableBytes() < len + kCheapPrepend) // 也就是说 len > xxx前面剩余的空间 + writer的部分
+
+        /*
+        缓冲区末尾的可写空间 writableBytes() 加上缓冲区头部的已读空间 prependableBytes()，
+        这两块“空闲”区域加起来的总和，需要容纳下需要写入的 len 字节数据以及保留标准的头部预留空间 kCheapPrepend
+        */
+        
+         if (writableBytes() + prependableBytes() < len + kCheapPrepend) // 也就是说 len > xxx前面剩余的空间 + writer的部分
         {
-            buffer_.resize(writerIndex_ + len);
+            buffer_.resize(writerIndex_ + len);//旧数据+新数据的长度
         }
-        else // 这里说明 len <= xxx + writer 把reader搬到从xxx开始 使得xxx后面是一段连续空间
+        else // 这里说明 len <= xxx + writer 把reader搬到从xxx开始 使得xxx后面是一段连续空间，有效数据还足够，内部腾挪即可
         {
             size_t readable = readableBytes(); // readable = reader的长度
             // 将当前缓冲区中从readerIndex_到writerIndex_的数据
             // 拷贝到缓冲区起始位置kCheapPrepend处，以便腾出更多的可写空间
+            // 多出来的数据都留给了writable
             std::copy(begin() + readerIndex_,
                       begin() + writerIndex_,
                       begin() + kCheapPrepend);

@@ -15,6 +15,7 @@ namespace KamaCache
 template<typename Key, typename Value> class KLfuCache;
 
 template<typename Key, typename Value>
+//双向链表类
 class FreqList
 {
 private:
@@ -41,8 +42,8 @@ public:
     explicit FreqList(int n) 
      : freq_(n) 
     {
-      head_ = std::make_shared<Node>();
-      tail_ = std::make_shared<Node>();
+      head_ = std::make_shared<Node>();//同时创建了Node节点和控制块
+      tail_ = std::make_shared<Node>();//自动管理节点的生命周期
       head_->next = tail_;
       tail_->pre = head_;
     }
@@ -83,11 +84,12 @@ public:
     //friend class KArcCache<Key, Value>;
 };
 
+//继承自一个抽象类
 template <typename Key, typename Value>
 class KLfuCache : public KICachePolicy<Key, Value>
 {
 public:
-    using Node = typename FreqList<Key, Value>::Node;
+    using Node = typename FreqList<Key, Value>::Node;//typename 用于显式声明一个依赖于模板参数的类型
     using NodePtr = std::shared_ptr<Node>;
     using NodeMap = std::unordered_map<Key, NodePtr>;
 
@@ -104,17 +106,17 @@ public:
             return;
 
         std::lock_guard<std::mutex> lock(mutex_);
-        auto it = nodeMap_.find(key);
+        auto it = nodeMap_.find(key);//从map中找到节点，得到节点指针
         if (it != nodeMap_.end())
         {
             // 重置其value值
-            it->second->value = value;
+            it->second->value = value;  //修改值
             // 找到了直接调整就好了，不用再去get中再找一遍，但其实影响不大
-            getInternal(it->second, value);
+            getInternal(it->second, value);//更新节点-从原频数链表中删除，添加到+1的频数链表中
             return;
         }
 
-        putInternal(key, value);
+        putInternal(key, value);// 添加缓存-判断节点map是否已满，满了就删除最不常访问的节点-由维护的最小频数找到链表-删除链表头节点
     }
 
     // value值为传出参数
@@ -124,7 +126,7 @@ public:
       auto it = nodeMap_.find(key);
       if (it != nodeMap_.end())
       {
-          getInternal(it->second, value);
+          getInternal(it->second, value);//更新节点
           return true;
       }
 
@@ -213,7 +215,7 @@ void KLfuCache<Key, Value>::kickOut()
     NodePtr node = freqToFreqList_[minFreq_]->getFirstNode();
     removeFromFreqList(node);
     nodeMap_.erase(node->key);
-    decreaseFreqNum(node->freq);
+    decreaseFreqNum(node->freq);// 减少平均访问频次和总访问频次
 }
 
 template<typename Key, typename Value>

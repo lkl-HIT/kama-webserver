@@ -6,7 +6,7 @@
 
 /**
  * 从fd上读取数据 Poller工作在LT模式
- * Buffer缓冲区是有大小的！ 但是从fd上读取数据的时候 却不知道tcp数据的最终大小
+ * Buffer缓冲区是有大小的！ 但是从fd上读取数据的时候 却不知道tcp数据的最终大小--挑战
  *
  * @description: 从socket读到缓冲区的方法是使用readv先读至buffer_，
  * Buffer_空间如果不够会读入到栈上65536个字节大小的空间，然后以append的
@@ -15,7 +15,7 @@
 ssize_t Buffer::readFd(int fd, int *saveErrno)
 {
     // 栈额外空间，用于从套接字往出读时，当buffer_暂时不够用时暂存数据，待buffer_重新分配足够空间后，在把数据交换给buffer_。
-    char extrabuf[65536] = {0}; // 栈上内存空间 65536/1024 = 64KB
+    char extrabuf[65536] = {0}; // 栈上内存空间 65536/1024 = 64KB，避免new，malloc开销
 
     /*
     struct iovec {
@@ -40,7 +40,7 @@ ssize_t Buffer::readFd(int fd, int *saveErrno)
     // 这里之所以说最多128k-1字节，是因为若writable为64k-1，那么需要两个缓冲区 第一个64k-1 第二个64k 所以做多128k-1
     // 如果第一个缓冲区>=64k 那就只采用一个缓冲区 而不使用栈空间extrabuf[65536]的内容
     const int iovcnt = (writable < sizeof(extrabuf)) ? 2 : 1;
-    const ssize_t n = ::readv(fd, vec, iovcnt);
+    const ssize_t n = ::readv(fd, vec, iovcnt); //Scatter Read 强大的系统调用，readv 可以在一次系统调用中，将数据从 fd 读入到多块不连续的内存缓冲区中
 
     if (n < 0)
     {
@@ -62,10 +62,10 @@ ssize_t Buffer::readFd(int fd, int *saveErrno)
 // outputBuffer_.writeFd标示将数据写入到outputBuffer_中，从readerIndex_开始，可以写readableBytes()个字节
 ssize_t Buffer::writeFd(int fd, int *saveErrno)
 {
-    ssize_t n = ::write(fd, peek(), readableBytes());
+    ssize_t n = ::write(fd, peek(), readableBytes());//fd 指向可读数据区 (readable bytes) 起始位置的指针  返回可读数据的长度。这是要发送的数据的大小
     if (n < 0)
     {
-        *saveErrno = errno;
+        *saveErrno = errno; //存储错误号
     }
-    return n;
+    return n; //返回写结果号
 }

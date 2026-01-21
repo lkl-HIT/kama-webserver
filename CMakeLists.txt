@@ -3,6 +3,10 @@
 cmake_minimum_required(VERSION 3.0)
 project(kama-webserver)
 
+#设置debug选项
+set(CMAKE_BUILD_TYPE Debug)
+# set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -O0")
+
 #设置全局的c++标准
 set (CMAKE_CXX_STANDARD 11)
 set (CMAKE_CXX_STANDARD_REQUIRED True)
@@ -14,7 +18,7 @@ include_directories(${CMAKE_SOURCE_DIR}/include)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/lib)
 
-#设置全局链接库
+#设置全局链接库--想到与在之后定义的所有目标（executable/library）都链接上指定的库
 set(LIBS
     pthread 
 )

@@ -10,6 +10,7 @@
 
 class EventLoop;
 
+//一个线程封装类，用于创建和管理一个独立的线程
 class EventLoopThread : noncopyable
 {
 public:

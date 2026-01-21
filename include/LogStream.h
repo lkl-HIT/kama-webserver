@@ -24,12 +24,12 @@ class LogStream : noncopyable
 {
 public:
     // 定义一个Buffer类型，使用固定大小的缓冲区
-    using Buffer = FixedBuffer<kSmallBufferSize>;
+    using Buffer = FixedBuffer<kSmallBufferSize>;//一个固定大小的char数组+指针
 
     // 将指定长度的字符数据追加到缓冲区
     void append(const char *buffer, int len)
     {
-        buffer_.append(buffer, len); // 调用Buffer的append方法
+        buffer_.append(buffer, len); // 调用Buffer的append方法，就是调用memcpy，dest指针由内部维护
     }
 
     // 返回当前缓冲区的常量引用
@@ -81,7 +81,7 @@ public:
     LogStream& operator<<(const GeneralTemplate& g);
 private:
     // 定义最大数字大小常量
-    static constexpr int kMaxNumberSize = 32;
+    static constexpr int kMaxNumberSize = 32;//constexpr和const差不多，定义一个常量，编译期间确定
 
     // 对于整型需要特殊的处理，模板函数用于格式化整型
     template <typename T>
